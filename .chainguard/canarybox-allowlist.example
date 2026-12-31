@@ -1,0 +1,19 @@
+# CanaryBox egress allowlist (optional).
+#
+# Copy to .chainguard/canarybox-allowlist.txt in your repository and edit.
+# Format: one entry per line, `#` starts a comment.
+#
+#   pkg:<package-name>   suppress CBX-004 findings for this package
+#   host:<hostname>      suppress CBX-004 findings for this hostname
+#                        (subdomains included: host:example.com covers cdn.example.com)
+#
+# IMPORTANT: allowlist entries suppress ONLY the egress rule (CBX-004).
+# They can never suppress CBX-001 (credential access), CBX-002
+# (persistence), CBX-003 (malicious execution), or CBX-005
+# (hallucinated/typosquat package).
+#
+# Example (a package that legitimately downloads from GitHub releases):
+#
+# pkg:playwright
+# host:objects.githubusercontent.com
+# host:download.playwright.dev

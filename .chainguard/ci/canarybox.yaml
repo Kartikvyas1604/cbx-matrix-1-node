@@ -1,0 +1,47 @@
+# CanaryBox — Zero-Trust Supply-Chain Detonation Gate for Chainguard Checks.
+#
+# Directory layout: this file never collides with a repository's own
+# .chainguard/ci.yaml or with any sibling check file in .chainguard/ci/.
+#
+# Wolfi package names verified live against packages.wolfi.dev (aarch64
+# APKINDEX): git, nodejs-22, npm, python-3.13, py3-pip, py3-setuptools, strace.
+# gcc + glibc-dev are REQUIRED for the LD_PRELOAD shim fallback when the
+# microVM denies ptrace — the #1 job of the first probe PR is to confirm
+# these exact names resolve (a wrong name fails the env build immediately).
+version: 1
+environment:
+  packages:
+    - git
+    - python-3.13
+    - py3-pip
+    - py3-setuptools
+    - nodejs-22
+    - npm
+    - strace
+    - gcc
+    - glibc-dev
+checks:
+  detonate:
+    description: >-
+      Diffs every pull request for newly added or updated npm/PyPI dependencies,
+      audits them against the live official registries for AI slopsquatting and
+      typosquatting, and detonates each one at install-time and import-time
+      inside an isolated sandbox with zero-false-positive canary credentials,
+      kernel syscall tracing, and an egress allowlist.
+    # chainctl safe-splits a string cmd with NO shell behind it; shell
+    # syntax (if/elif/fi) requires the explicit [sh, -c, ...] opt-in
+    # (caught by `chainctl checks validate .` — Gate 1, real output).
+    cmd:
+      - sh
+      - -c
+      - >-
+        if command -v python3 >/dev/null 2>&1; then PY=python3;
+        elif command -v python3.13 >/dev/null 2>&1; then PY=python3.13;
+        else echo "CanaryBox: no python3 interpreter found" >&2; exit 2; fi;
+        exec "$PY" .chainguard/scripts/canarybox.py
+    timeout: 15m
+    network:
+      egress:
+        - registry.npmjs.org
+        - pypi.org
+        - files.pythonhosted.org
